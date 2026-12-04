@@ -9,6 +9,7 @@ import os
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict
+from urllib.parse import urlsplit
 
 from .service import RunAshError, RunAshService
 
@@ -21,28 +22,30 @@ class RunAshHandler(BaseHTTPRequestHandler):
     _approve_pattern = re.compile(r"^/sessions/([^/]+)/actions/([^/]+)/approve$")
 
     def do_GET(self) -> None:
-        if self.path == "/health":
+        path = urlsplit(self.path).path
+        if path == "/health":
             self._send_json(200, {"status": "ok", "service": "runash-demo"})
             return
-        match = self._session_pattern.fullmatch(self.path)
+        match = self._session_pattern.fullmatch(path)
         if match:
             self._run(lambda: self.service.get_session(match.group(1)))
             return
         self._send_json(404, {"error": "route not found"})
 
     def do_POST(self) -> None:
-        if self.path == "/sessions":
+        path = urlsplit(self.path).path
+        if path == "/sessions":
             self._run(lambda: self.service.create_session(self._read_json()), status=201)
             return
-        match = self._events_pattern.fullmatch(self.path)
+        match = self._events_pattern.fullmatch(path)
         if match:
             self._run(lambda: self.service.add_event(match.group(1), self._read_json()))
             return
-        match = self._synthesis_pattern.fullmatch(self.path)
+        match = self._synthesis_pattern.fullmatch(path)
         if match:
             self._run(lambda: self.service.synthesize(match.group(1)))
             return
-        match = self._approve_pattern.fullmatch(self.path)
+        match = self._approve_pattern.fullmatch(path)
         if match:
             self._run(lambda: self.service.approve_action(match.group(1), match.group(2)))
             return

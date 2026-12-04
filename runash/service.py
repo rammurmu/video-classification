@@ -19,6 +19,7 @@ ALLOWED_EVENT_TYPES = {
 }
 MAX_SESSIONS = 500
 MAX_EVENTS_PER_SESSION = 100
+MAX_PRODUCT_CONTEXT_LENGTH = 2000
 
 
 class RunAshError(Exception):
@@ -50,10 +51,12 @@ class RunAshService:
         product_context = payload.get("product_context", "")
         if not isinstance(product_context, str):
             raise ValueError("product_context must be a string")
+        if len(product_context) > MAX_PRODUCT_CONTEXT_LENGTH:
+            raise ValueError(f"product_context must be at most {MAX_PRODUCT_CONTEXT_LENGTH} characters")
         with self._lock:
             if len(self._sessions) >= MAX_SESSIONS:
                 raise ConflictError("session capacity reached")
-            session = LiveSession(str(uuid4()), product_id, product_name, product_context)
+            session = LiveSession(str(uuid4()), product_id, product_name, product_context.strip())
             self._sessions[session.session_id] = session
             return session.to_dict()
 
